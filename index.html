@@ -97,8 +97,10 @@ const L={arcade:$('arcade'),alien:$('alien')};
 const SAFE={x:300,y:230,w:1000,h:480}; // the part of the town that must always show
 let state='dark',busy=false;
 
+const view=$('view');
 function fit(){
-  const vw=innerWidth,vh=innerHeight;
+  const vr=view?view.getBoundingClientRect():null;           // real on-screen box, not stale innerWidth/innerHeight
+  const vw=vr&&vr.width?vr.width:innerWidth,vh=vr&&vr.height?vr.height:innerHeight;
   const cover=Math.max(vw/1600,vh/900), safe=Math.min(vw/SAFE.w,vh/SAFE.h);
   const s=Math.min(cover,safe);
   let x=vw/2-(SAFE.x+SAFE.w/2)*s, y=vh/2-(SAFE.y+SAFE.h/2)*s;
@@ -106,7 +108,12 @@ function fit(){
   y=Math.min(Math.max(y,vh-900*s),0) ; if(900*s<vh) y=(vh-900*s)/2;
   stage.style.transform=`translate(${x}px,${y}px) scale(${s})`;
 }
-const ro=new ResizeObserver(fit);ro.observe(document.documentElement);fit();
+const ro=new ResizeObserver(fit);ro.observe(document.documentElement);if(view)ro.observe(view);fit();
+// phones (iOS especially) report the old size mid-rotate: refit now, next frame, and once it settles
+let refitT;function refit(){fit();requestAnimationFrame(fit);clearTimeout(refitT);refitT=setTimeout(fit,300)}
+addEventListener('resize',refit);addEventListener('orientationchange',refit);
+if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',refit);
+if(window.visualViewport)visualViewport.addEventListener('resize',refit);
 
 /* little sounds, made on the fly, only after a tap */
 let ac;
