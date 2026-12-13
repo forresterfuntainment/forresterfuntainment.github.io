@@ -143,10 +143,7 @@ function go(where){
   zoom.classList.add(where==='arcade'?'enter-arcade':'enter-funhouse');
   fade.classList.add('on');
   setTimeout(()=>{
-    if(where==='arcade'){location.href='arcade/index.html';return}
-    toast.innerHTML='The Funhouse opens soon!<small>He\'s still tidying up for company.</small>';
-    toast.classList.add('on');
-    setTimeout(()=>{toast.classList.remove('on');fade.classList.remove('on');zoom.className=state==='alien'?'alien':(state==='arcade'?'lit':'');busy=false},1800);
+    location.href=where==='arcade'?'arcade/index.html':'funhouse/index.html';
   },1150);
 }
 
@@ -163,6 +160,7 @@ $('hHouse').addEventListener('mouseleave',()=>{if(!touch&&state==='alien'&&!busy
 document.addEventListener('click',()=>{if(!busy&&state!=='dark'&&!document.body.classList.contains('intro'))set('dark')});
 for(const id of ['hArcade','hHouse']) $(id).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();
   if(id==='hArcade') state==='arcade'?go('arcade'):set('arcade'); else state==='alien'?go('funhouse'):(set('alien'),warble())}});
+addEventListener('pageshow',e=>{if(e.persisted){busy=false;fade.classList.remove('on');zoom.className='';state='dark';L.arcade.classList.remove('on','flicker');L.alien.classList.remove('on');tip.innerHTML=TIPS.dark}});
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.body.classList.contains('intro'))endIntro();else set('dark')}});
 
 /* the station ident: plays once per visitor, logo replays it */
