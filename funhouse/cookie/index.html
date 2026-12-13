@@ -31,6 +31,7 @@ button:focus-visible,.it:focus-visible,input:focus-visible{outline:3px solid var
 #tabs button{font:800 13px Rubik,sans-serif;letter-spacing:.04em;text-transform:uppercase;min-height:36px;padding:4px 12px;border-radius:999px;border:2.5px solid var(--line);background:var(--card);color:var(--pine);box-shadow:0 2px 0 var(--line);cursor:pointer}
 #tabs button[aria-selected=true]{background:var(--crim);color:#fff8ea;border-color:var(--line)}
 #panel{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-content:flex-start}
+#panel .it{grid-template:minmax(0,1fr)/minmax(0,1fr)}#panel .it img{min-width:0;min-height:0}
 @media (max-width:700px){#panel{min-height:118px}#panel .it{width:56px;height:56px;padding:5px;border-radius:12px}#tabs{flex-wrap:nowrap;gap:5px}#tabs button{font-size:11px;letter-spacing:.02em;line-height:1.05;padding:3px 9px;min-height:34px}#tabs .br{display:block;white-space:nowrap}#tabs button{letter-spacing:0}}
 .grp{display:flex;flex-direction:column;gap:4px;flex:none}
 .grp b{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--pine);padding-left:4px}
@@ -113,6 +114,7 @@ function layout(){
 function setCookieBox(){
   const ar=M.ck[ck].ar,D=Math.min(Math.min(W*.8,H*.84),S.R*1.45);
   if(ar>=1){S.cw=D;S.ch=D/ar}else{S.ch=D;S.cw=D*ar}
+  {const pad=Math.max(10,H*.05),roomH=2*Math.min(S.cy-pad,H-pad-S.cy),roomW=2*Math.min(S.cx-pad,W-pad-S.cx),f=Math.min(1,roomH/S.ch,roomW/S.cw);if(f>0&&f<1){S.cw*=f;S.ch*=f}}
   S.u=Math.sqrt(S.cw*S.ch);
   S.shadow=null;
 }
