@@ -26,8 +26,12 @@ button:focus-visible,.it:focus-visible,input:focus-visible{outline:3px solid var
 #c{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#fff4c9;color:#7d1714;border:3px solid var(--crim);border-radius:14px;padding:8px 16px;font-weight:800;box-shadow:0 4px 0 var(--line);transition:opacity .6s;pointer-events:none;text-align:center;max-width:90%}
 #hint.gone{opacity:0}
-#tray{display:flex;gap:6px;overflow-x:auto;padding:12px 12px 14px;align-items:stretch;scroll-snap-type:x proximity;touch-action:pan-x}
-#tray::before,#tray::after{content:"";margin:auto}
+#tray{display:flex;flex-direction:column;gap:8px;padding:10px 10px 12px;touch-action:pan-x}
+#tabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#tabs button{font:800 13px Rubik,sans-serif;letter-spacing:.04em;text-transform:uppercase;min-height:36px;padding:4px 12px;border-radius:999px;border:2.5px solid var(--line);background:var(--card);color:var(--pine);box-shadow:0 2px 0 var(--line);cursor:pointer}
+#tabs button[aria-selected=true]{background:var(--crim);color:#fff8ea;border-color:var(--line)}
+#panel{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-content:flex-start}
+@media (max-width:700px){#panel{min-height:118px}#panel .it{width:56px;height:56px;padding:5px;border-radius:12px}#tabs{flex-wrap:nowrap;gap:5px}#tabs button{font-size:11px;letter-spacing:.02em;line-height:1.05;padding:3px 9px;min-height:34px}#tabs .br{display:block;white-space:nowrap}#tabs button{letter-spacing:0}}
 .grp{display:flex;flex-direction:column;gap:4px;flex:none}
 .grp b{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--pine);padding-left:4px}
 .grp div{display:flex;gap:6px}
@@ -165,13 +169,20 @@ function shakerIcon(k){return mk(120,120,g=>{
 
 /* ---------- tray ---------- */
 const TRAYIMG={};
+let trayTab=0;
 function buildTray(){
-  const G=[['Cookies',M.ck.map((c,i)=>['ck',i,A['ck'+i],c.n+' cookie'])],
+  const cand=CANDY.map(([n,v],i)=>['tp',i,A['tp'+v[0]],n]);
+  const G=[['Cookie',M.ck.map((c,i)=>['ck',i,A['ck'+i],c.n+' cookie'])],
     ['Icing',ICE.map((c,i)=>['ice',i,TRAYIMG['ice'+i],c.n])],
     ['Sprinkles',[['spr',0,TRAYIMG.spr0,'rainbow sprinkles'],['spr',1,TRAYIMG.spr1,'colored sugar']]],
-    ['Candy',CANDY.map(([n,v],i)=>['tp',i,A['tp'+v[0]],n])]];
-  $('#tray').innerHTML=G.map(([n,items],gi)=>(gi?'<span class="sep"></span>':'')+`<div class="grp"><b>${n}</b><div>${items.map(([k,i,src,lab])=>`<div class="it${k==='ck'&&i===ck?' on':''}" role="button" tabindex="0" data-k="${k}" data-i="${i}" aria-label="${lab}"><img alt="" src="${src}"></div>`).join('')}</div></div>`).join('');
+    ['Candy',cand.filter(x=>x[3]!=='gumdrop'&&x[3]!=='icing button')],
+    ['Gumdrops & Buttons',cand.filter(x=>x[3]==='gumdrop'||x[3]==='icing button')]];
+  if(!(trayTab>=0&&trayTab<G.length))trayTab=0;
+  $('#tray').innerHTML='<div id="tabs" role="tablist">'+G.map(([n],gi)=>`<button type="button" role="tab" data-tab="${gi}" aria-selected="${gi===trayTab}">${n.replace(' & ',' <span class="br">&amp; ')+(n.includes(' & ')?'</span>':'')}</button>`).join('')+'</div>'
+    +`<div id="panel" role="tabpanel" aria-label="${G[trayTab][0]}">`+G[trayTab][1].map(([k,i,src,lab])=>`<div class="it${k==='ck'&&i===ck?' on':''}" role="button" tabindex="0" data-k="${k}" data-i="${i}" aria-label="${lab}"><img alt="" src="${src}"></div>`).join('')+'</div>';
+  markCk();
 }
+$('#tray').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(!t)return;const n=+t.dataset.tab;if(n===trayTab)return;trayTab=n;store.tab=n;try{localStorage.setItem('dcookie',JSON.stringify(store))}catch(_){}buildTray()});
 function markCk(){document.querySelectorAll('.it[data-k=ck]').forEach(e=>{e.classList.toggle('on',+e.dataset.i===ck);e.classList.toggle('sure',+e.dataset.i===sureCk)})}
 function pickCookie(i){
   if(i===ck)return;
@@ -345,7 +356,7 @@ keys.forEach(k=>{const im=new Image();im.onload=im.onerror=()=>{if(--left===0)bo
 function boot(){
   TRAYIMG.c={};ICE.forEach((_,i)=>{const c=bagIcon(i);TRAYIMG.c['ice'+i]=c;TRAYIMG['ice'+i]=c.toDataURL()});
   [0,1].forEach(i=>{const c=shakerIcon(i);TRAYIMG.c['spr'+i]=c;TRAYIMG['spr'+i]=c.toDataURL()});
-  load();$('#nameIn').value=store.name||'';buildTray();layout();buildMask();setSnd();
+  load();$('#nameIn').value=store.name||'';trayTab=+store.tab||0;buildTray();layout();buildMask();setSnd();
   new ResizeObserver(()=>layout()).observe($('#stage'));
   let last=now();(function loop(){const t=now(),dt=Math.min(.033,t-last);last=t;update(dt,t);draw(t);requestAnimationFrame(loop)})();
   window.__ck={get state(){return {ck,ice,items:items.length,spr:spr.length,parts:parts.length}},S,toS,onCookie};
