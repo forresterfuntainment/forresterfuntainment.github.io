@@ -6,7 +6,7 @@
 <title>Inside the Funhouse · Forrester Funtainment</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lobster&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&family=Lobster&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--sky:#0b1430;--cream:#f6ecd6;--red:#d9362b;--teal:#2f9c9a;--mustard:#e9b23c}
 *{box-sizing:border-box;min-width:0}
@@ -45,8 +45,20 @@ header p{margin:4px 0 0;font-weight:600;font-size:clamp(13px,1.25vw,17px);color:
 body.peeking #tip{opacity:0}
 #tip{transition:opacity .3s}
 #toast small{display:block;font-weight:600;font-size:14px;margin-top:6px;color:#555}
+/* the hidden comic */
+#comic{position:fixed;inset:0;z-index:6;background:rgba(5,7,15,.94);overflow-y:auto;overscroll-behavior:contain;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s;-webkit-overflow-scrolling:touch}
+#comic.on{opacity:1;visibility:visible;transition:opacity .35s}
+#paper{margin:clamp(12px,3vh,36px) auto;width:min(96vw,calc((100vh - 72px)*8/3));background:#f3e9d2;border-radius:6px;padding:clamp(10px,1.4vw,22px);box-shadow:0 24px 60px rgba(0,0,0,.6);display:grid;gap:clamp(8px,1vw,16px);grid-template-columns:repeat(3,1fr)}
+.panel{position:relative;margin:0;container-type:inline-size;border:clamp(2px,.25vw,4px) solid #111;background:#222;aspect-ratio:16/9;overflow:hidden}
+.panel img{display:block;width:100%;height:100%;object-fit:cover}
+.cap{position:absolute;left:0;top:0;background:#f6e3a1;color:#1a1a1a;border:0 solid #111;border-right-width:max(2px,.45cqw);border-bottom-width:max(2px,.45cqw);font:700 max(11px,3.6cqw)/1 "Comic Neue","Comic Sans MS",Nunito,sans-serif;letter-spacing:.02em;padding:1.6cqw 2.2cqw;text-transform:uppercase}
+#closeComic{position:fixed;right:max(12px,2vw);top:max(12px,2vh);z-index:7;width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(246,236,214,.5);background:rgba(8,12,28,.85);color:var(--cream);font:800 24px/1 Nunito,system-ui,sans-serif;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .35s}
+#comic.on~#closeComic{opacity:1;visibility:visible}
+#closeComic:hover,#closeComic:focus-visible{border-color:var(--mustard);outline:none}
+@media (max-width:1000px),(max-aspect-ratio:4/3){#paper{grid-template-columns:repeat(2,1fr);width:min(96vw,1000px);margin-top:70px}}
+@media (max-width:640px){#paper{grid-template-columns:1fr;width:96vw;margin-top:66px}}
 @media (max-aspect-ratio:1/1){header{top:max(70px,9vh)}header p{display:none}#back{left:max(16px,2.2vw);right:auto;padding:8px 14px}}
-@media (prefers-reduced-motion:reduce){#zoom,#peek,#fade{transition:none}#sweep,.spot.on .twinkle{animation:none}.spot.on .twinkle{opacity:1}}
+@media (prefers-reduced-motion:reduce){#zoom,#peek,#fade,#comic,#closeComic{transition:none}#sweep,.spot.on .twinkle{animation:none}.spot.on .twinkle{opacity:1}}
 </style>
 </head>
 <body>
@@ -69,6 +81,8 @@ body.peeking #tip{opacity:0}
           <radialGradient id="gWarm"><stop offset="0" stop-color="#ffd27a" stop-opacity=".7"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
           <radialGradient id="gSilver"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".7"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient>
           <linearGradient id="gSweep" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8dffae" stop-opacity="0"/><stop offset="1" stop-color="#8dffae" stop-opacity=".55"/></linearGradient>
+          <radialGradient id="gComic"><stop offset="0" stop-color="#fff4c2" stop-opacity=".95"/><stop offset=".55" stop-color="#ffc94a" stop-opacity=".5"/><stop offset="1" stop-color="#ffb020" stop-opacity="0"/></radialGradient>
+          <filter id="fSoft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
           <clipPath id="scope"><circle cx="535" cy="405" r="54"/></clipPath>
         </defs>
 
@@ -89,7 +103,11 @@ body.peeking #tip{opacity:0}
         </g>
         <g class="spot" id="sCookies">
           <ellipse class="glow" cx="595" cy="610" rx="110" ry="80" fill="url(#gWarm)"/>
-          <rect class="hot" id="hCookies" x="522" y="535" width="140" height="140" rx="12" tabindex="0" role="link" aria-label="Santa's cookies: decorate a cookie"/>
+          <rect class="hot" id="hCookies" x="522" y="535" width="140" height="113" rx="12" tabindex="0" role="link" aria-label="Santa's cookies: decorate a cookie"/>
+        </g>
+        <g class="spot" id="sComic">
+          <g class="glow" style="mix-blend-mode:screen"><ellipse cx="550" cy="683" rx="95" ry="52" fill="url(#gComic)"/><polygon points="500,662 572,652 604,668 602,700 548,712 498,702" fill="none" stroke="#ffd760" stroke-width="7" filter="url(#fSoft)"/></g>
+          <polygon class="hot" id="hComic" points="500,662 572,652 604,668 602,700 548,712 498,702" tabindex="0" role="button" aria-label="A stack of comic books"/>
         </g>
         <g class="spot" id="sDoor">
           <rect class="hot" id="hDoor" x="958" y="312" width="234" height="346" rx="110" tabindex="0" role="button" aria-label="The Members Only door"/>
@@ -103,11 +121,23 @@ body.peeking #tip{opacity:0}
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="fade"></div>
 
+<div id="comic" role="dialog" aria-modal="true" aria-label="Comic: the night the space cadets met the alien" aria-hidden="true">
+  <div id="paper">
+    <figure class="panel"><img data-src="img/comic/comic-1.webp" alt="Dusk at the tree lot: two kids in winter coats look at a big lit tree while the tree lot man works by his hut. A little silver aluminum tree stands by the TREE LOT sign."><figcaption class="cap">Meanwhile, at the tree lot...</figcaption></figure>
+    <figure class="panel"><img data-src="img/comic/comic-2.webp" alt="A flying saucer beams the silver tree up into the sky. The kids point, shocked; the man is off by his truck and never looks."></figure>
+    <figure class="panel"><img data-src="img/comic/comic-3.webp" alt="The tree hangs high in the beam. The kids grab its dangling light cord and pull back, tug-of-war against the saucer, while the man pours cocoa at his counter."></figure>
+    <figure class="panel"><img data-src="img/comic/comic-4.webp" alt="The tree is back on the ground. The saucer has landed and a little green alien climbs out, thinking of his empty ship with the silver tree lit up inside."></figure>
+    <figure class="panel"><img data-src="img/comic/comic-5.webp" alt="In a quiet snowy clearing by the glowing tree, the kids show the alien Christmas in picture bubbles: friends around a tree and a shining star. The alien thinks of a heart."></figure>
+    <figure class="panel"><img data-src="img/comic/comic-6.webp" alt="Inside the Funhouse at night under a Happy Holidays From the Funhouse banner, the kids in space cadet suits wave by the lit silver tree, and the alien peeks out from the Members Only door."></figure>
+  </div>
+</div>
+<button id="closeComic" type="button" aria-label="Close the comic">&times;</button>
+
 <script>
 {
 const $=id=>document.getElementById(id);
 const stage=$('stage'),zoom=$('zoom'),toast=$('toast'),fade=$('fade'),peek=$('peek');
-const SAFE={x:450,y:300,w:760,h:390}; // the radar, cookies, tree and door always show
+const SAFE={x:450,y:300,w:760,h:415}; // the radar, cookies, comics, tree and door always show
 let busy=false,peeking=false,lineN=0;
 
 function fit(){
@@ -166,15 +196,35 @@ function knock(){
   setTimeout(()=>{peeking=false},3700);
 }
 
+/* the comic stack: no sign points to it */
+const comic=$('comic'),closeBtn=$('closeComic');let comicOpen=false,lastFocus=null;
+function pageTurn(){const a=audio();if(!a)return;const t=a.currentTime,n=Math.floor(a.sampleRate*.25),buf=a.createBuffer(1,n,a.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<n;i++){const e=i/n;d[i]=(Math.random()*2-1)*Math.sin(Math.PI*e)*(1-e)}
+  const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=buf;f.type='highpass';f.frequency.value=1800;g.gain.value=.18;src.connect(f);f.connect(g);g.connect(a.destination);src.start(t)}
+function openComic(){
+  if(busy||comicOpen)return;comicOpen=true;lastFocus=document.activeElement;
+  comic.querySelectorAll('img[data-src]').forEach(i=>{i.src=i.dataset.src;i.removeAttribute('data-src')});
+  pageTurn();chime();comic.scrollTop=0;comic.classList.add('on');comic.setAttribute('aria-hidden','false');
+  setTimeout(()=>closeBtn.focus({preventScroll:true}),50);
+}
+function closeComic(){
+  if(!comicOpen)return;comicOpen=false;comic.classList.remove('on');comic.setAttribute('aria-hidden','true');
+  document.querySelectorAll('.spot').forEach(s=>s.classList.remove('on'));
+  if(lastFocus&&lastFocus.focus)lastFocus.focus({preventScroll:true});
+}
+closeBtn.addEventListener('click',closeComic);
+comic.addEventListener('click',e=>{if(e.target===comic)closeComic()});
+addEventListener('keydown',e=>{if(comicOpen&&e.key==='Escape')closeComic()});
+
 /* hover lights things up on a mouse; a tap just goes */
 let touch=false;
 addEventListener('pointerdown',e=>{touch=e.pointerType!=='mouse'},{capture:true});
-for(const id of ['hRadar','hTree','hCookies','hDoor']){
+for(const id of ['hRadar','hTree','hCookies','hComic','hDoor']){
   const el=$(id),spot=el.parentNode;
   el.addEventListener('mouseenter',()=>{if(!touch)spot.classList.add('on')});
   el.addEventListener('mouseleave',()=>spot.classList.remove('on'));
-  const act=()=>id==='hDoor'?knock():go(id);
-  el.addEventListener('click',e=>{e.stopPropagation();if(touch&&id!=='hDoor'){spot.classList.add('on')}act()});
+  const act=()=>id==='hDoor'?knock():id==='hComic'?openComic():go(id);
+  el.addEventListener('click',e=>{e.stopPropagation();if(touch&&id!=='hDoor'&&id!=='hComic'){spot.classList.add('on')}act()});
   el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();act()}});
 }
 
