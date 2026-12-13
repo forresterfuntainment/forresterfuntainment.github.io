@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lucky Cevin's Arcade</title>
+<meta name="claude:search" content="Lucky Cevin's Arcade, the game room of Forrester Funtainment: a looping carousel of miniature model arcade cabinets, each playing its game's attract mode on its little screen. Swipe or use the arrows to browse holiday games and press Play to start one. A retro arcade select screen with scale-model cabinets on a dark stage.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Lobster&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#111420;color:#f3e9d2;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(ellipse at 50% 40%,#1b2238 0%,#141a2b 45%,#0c0f19 85%);font-family:Bungee,"Arial Black",Impact,sans-serif}
+.lob{font-family:Lobster,"Brush Script MT",cursive}
+#sky{position:absolute;inset:0;width:100%;height:100%}
+#sky .st{transform-box:fill-box;transform-origin:center;animation:tw 3.6s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:.9;transform:scale(1) rotate(10deg)}}
+header{position:absolute;top:2.2vh;left:0;right:0;text-align:center;pointer-events:none}
+header .n1{font-size:clamp(34px,6.4vh,64px);line-height:1;color:#f3e9d2;text-shadow:3px 3px 0 #0a0c14}
+header .n2{font-size:clamp(15px,2.8vh,28px);letter-spacing:.08em;color:#e0a526;text-shadow:2px 2px 0 #0a0c14;margin-top:.1em}
+header .n3{font-size:clamp(8px,1.25vh,12px);letter-spacing:.3em;color:#7cc4bc;margin-top:.5em}
+#back{position:absolute;top:2.2vh;left:2vw;z-index:60;font-family:Lobster,cursive;font-size:clamp(15px,2.2vh,20px);color:#f3e9d2;text-decoration:none;background:rgba(10,12,20,.6);border:1.5px solid rgba(243,233,210,.3);border-radius:999px;padding:.3em .9em}
+#back:focus-visible{outline:2px dashed #f3e9d2;outline-offset:3px}
+#floor{position:absolute;left:-50%;right:-50%;bottom:-6vh;height:46vh;transform-origin:50% 0;transform:perspective(600px) rotateX(64deg);
+  background:repeating-conic-gradient(#1a2236 0 25%,#121827 0 50%) 50% 0/90px 90px;opacity:.9;
+  -webkit-mask-image:linear-gradient(transparent,#000 30%);mask-image:linear-gradient(transparent,#000 30%)}
+#spot{position:absolute;left:50%;top:15vh;width:min(80vw,70vh);height:72vh;transform:translateX(-50%);pointer-events:none;
+  background:radial-gradient(ellipse at 50% 92%,rgba(224,165,38,.28),transparent 42%),linear-gradient(to bottom,rgba(243,233,210,.04),rgba(243,233,210,.09));
+  clip-path:polygon(42% 0,58% 0,100% 100%,0 100%)}
+#stage{position:absolute;left:0;right:0;top:15vh;height:57vh;perspective:1100px}
+.cab{position:absolute;left:50%;bottom:0;height:100%;aspect-ratio:765/1360;margin-left:calc(-0.5 * 57vh * 765 / 1360);cursor:pointer;
+  transform-origin:50% 100%;transition:transform .5s cubic-bezier(.2,.75,.25,1),filter .5s,opacity .5s;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 93%,transparent),linear-gradient(transparent,#000 2%,#000 95%,transparent);
+  -webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 9%,#000 93%,transparent),linear-gradient(transparent,#000 2%,#000 95%,transparent);mask-composite:intersect}
+.cab img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+/* the screen glass is the same spot on every cabinet shot: x 27.5–76.1%, y 20.9–50.9% */
+.scr{position:absolute;left:27.6%;top:20.95%;width:48.4%;height:29.9%;border-radius:4%/3.5%;overflow:hidden;background:#000}
+.scr svg{width:100%;height:100%;display:block}
+.scr::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 35% 25%,rgba(255,255,255,.16),transparent 45%),radial-gradient(ellipse at 50% 50%,transparent 60%,rgba(0,0,0,.55) 100%)}
+.scr .crt{position:absolute;inset:0;background:#f3e9d2;opacity:0;transform-origin:center}
+.cab.on .crt{animation:crt .55s ease-out 1}
+@keyframes crt{0%{opacity:1;transform:scale(1,.02)}35%{opacity:1;transform:scale(1,.02)}60%{opacity:.85;transform:scale(1,1)}100%{opacity:0;transform:scale(1,1)}}
+.glow{position:absolute;left:20%;top:14%;width:62%;height:44%;border-radius:12%;pointer-events:none;background:radial-gradient(ellipse,rgba(124,196,188,.22),transparent 70%);mix-blend-mode:screen}
+.plate{position:absolute;left:20.5%;top:6.8%;width:58.5%;height:13.2%;display:grid;place-items:center;background:#2b2f36;border-radius:2%;color:#9aa2a6;font-size:clamp(9px,2.3vh,22px);letter-spacing:.06em;text-align:center;line-height:1}
+.ph .blink{animation:bl 1.2s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.arrow{position:absolute;top:calc(15vh + 22vh);width:min(13vw,72px);height:min(13vw,72px);border:none;background:none;padding:0;cursor:pointer;z-index:50;outline:none}
+.arrow svg{width:100%;height:100%}
+.arrow:focus-visible svg polygon{stroke:#f3e9d2;stroke-width:3}
+#prev{left:1.5vw;animation:nl 1.4s ease-in-out infinite}#next{right:1.5vw;animation:nr 1.4s ease-in-out infinite}
+.arrow polygon{fill:#e0a526;filter:drop-shadow(2px 3px 0 #0a0c14)}
+@keyframes nl{50%{transform:translateX(-4px)}}@keyframes nr{50%{transform:translateX(4px)}}
+#info{position:absolute;left:0;right:0;top:calc(15vh + 57vh + 1.6vh);text-align:center;padding:0 5vw}
+#tag{display:inline-block;background:#2f8f8a;color:#f3e9d2;font-size:clamp(9px,1.4vh,13px);letter-spacing:.2em;padding:.35em .8em .3em}
+#title{font-size:clamp(18px,3.5vh,34px);color:#e0a526;text-shadow:2px 2px 0 #0a0c14;margin:.3em 0 .15em;line-height:1.05}
+#blurb{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:clamp(13px,1.8vh,17px);color:#d3dbe8;max-width:34em;margin:0 auto;line-height:1.35}
+#play{margin-top:1.4vh;font-family:inherit;font-size:clamp(14px,2.4vh,22px);letter-spacing:.12em;color:#f3e9d2;background:#c8382c;border:none;padding:.5em 1.3em .45em;cursor:pointer;
+  box-shadow:4px 4px 0 #0a0c14;outline:none;animation:pulse 1.3s ease-in-out infinite;min-height:44px}
+#play:focus-visible{outline:2px dashed #f3e9d2;outline-offset:3px}
+#play[disabled]{background:#3c4452;color:#8a93a0;animation:none;cursor:default}
+@keyframes pulse{50%{transform:scale(1.05)}}
+#dots{margin-top:1.2vh;display:flex;gap:9px;justify-content:center}
+#dots i{width:9px;height:9px;background:#3a4256;transform:rotate(45deg);display:block}
+#dots i.on{background:#e0a526}
+#hint{position:absolute;bottom:1.2vh;left:0;right:0;text-align:center;font-size:clamp(7px,1.1vh,10px);letter-spacing:.25em;color:#5d6780}
+#scan{position:absolute;inset:0;pointer-events:none;z-index:90;background:repeating-linear-gradient(rgba(0,0,0,.18) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.5) 100%)}
+#toast{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:#f3e9d2;color:#1b1b2a;border-radius:14px;padding:16px 22px;font:800 16px/1.3 system-ui,sans-serif;text-align:center;opacity:0;pointer-events:none;transition:opacity .3s;z-index:100;max-width:86vw}
+#toast.on{opacity:1}
+#toast small{display:block;font-weight:500;color:#555;margin-top:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-aspect-ratio:3/4){header{top:7vh}#stage{top:20vh;height:47vh}.cab{margin-left:calc(-0.5 * 47vh * 765 / 1360)}#info{top:calc(20vh + 47vh + 2vh)}#hint{display:none}.arrow{top:calc(20vh + 17vh)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<h1 class="sr">Lucky Cevin's Arcade: pick a game</h1>
+<svg id="sky" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1000 1000" aria-hidden="true"></svg>
+<div id="spot"></div>
+<div id="floor"></div>
+<header><div class="n1 lob">Forrester</div><div class="n2">FUNTAINMENT</div><div class="n3">LUCKY CEVIN’S ARCADE  •  FREE PLAY</div></header>
+<a id="back" href="../index.html">◀ Back to the street</a>
+<div id="stage" role="listbox" aria-label="Game cabinets"></div>
+<button class="arrow" id="prev" aria-label="Previous cabinet"><svg viewBox="0 0 40 40"><polygon points="28,6 8,20 28,34"/></svg></button>
+<button class="arrow" id="next" aria-label="Next cabinet"><svg viewBox="0 0 40 40"><polygon points="12,6 32,20 12,34"/></svg></button>
+<div id="info" aria-live="polite"><span id="tag"></span><div id="title"></div><div id="blurb"></div><button id="play">PLAY ▶</button><div id="dots"></div></div>
+<div id="hint">◀ ▶ TO BROWSE  •  ENTER TO PLAY</div>
+<div id="scan"></div>
+<div id="toast"></div>
+<script>
+{
+// ---------- the lineup: a new holiday = a new entry with its cabinet shot; entries with no href are coming-soon cabinets ----------
+const GAMES=[
+  {id:'turkey',href:'../turkey/',img:'img/cab-turkey.webp',screen:'turkey',tag:'THANKSGIVING 2026',title:'THE GREAT TURKEY ESCAPE',blurb:'Bust out of the oven, dodge the traffic, cross the gravy and get pardoned.'},
+  {id:'humbugs',href:'../humbugs/',img:'img/cab-humbugs.webp',screen:'humbugs',tag:'CHRISTMAS 2026',title:'HUMBUGS',blurb:'A remake of Darci’s 1998 Christmas card game. Drop the presents, zap the humbugs, save Christmas.'},
+  {id:'soon1'},{id:'soon2'},{id:'soon3'}];
+const SOON={tag:'NEXT HOLIDAY',title:'COMING SOON',blurb:'Another Forrester Funtainment card is in the works.'};
+const $=id=>document.getElementById(id);
+const C={cream:'#f3e9d2',must:'#e0a526',tealLt:'#7cc4bc',orange:'#d9622b'};
+function sputnik(x,y,R,col,cls,delay){let s=`<g class="${cls||''}" style="animation-delay:${delay||0}s">`;for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?R*.62:R,px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;
+  s+=`<line x1="${x}" y1="${y}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="${col}" stroke-width="${Math.max(.8,R*.07).toFixed(2)}" stroke-linecap="round"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${(R*(i%2?.07:.1)).toFixed(2)}" fill="${col}"/>`}
+  return s+`<circle cx="${x}" cy="${y}" r="${(R*.12).toFixed(2)}" fill="${col}"/></g>`}
+{let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;let s='';const cols=[C.must,C.tealLt,C.orange,C.cream];
+  for(let i=0;i<26;i++)s+=sputnik(Math.round(rnd()*1000),Math.round(rnd()*520),4+rnd()*10,cols[i%4],'st',(-rnd()*3.6).toFixed(2));
+  $('sky').innerHTML=s}
+
+// ---------- attract screens (112x120) ----------
+const SCREENS={
+  turkey:()=>`<rect width="112" height="120" fill="#3f7a35"/><rect width="112" height="16" fill="#5a9a46"/>
+    ${[22,30,38].map(y=>`<rect y="${y-4}" width="112" height="8" fill="#8a5a2b"/>`).join('')}
+    <g><animateTransform attributeName="transform" type="translate" from="-40 0" to="112 0" dur="5s" repeatCount="indefinite"/><ellipse cx="10" cy="22" rx="9" ry="3" fill="#f3d9a0"/><ellipse cx="40" cy="30" rx="7" ry="3" fill="#f3d9a0"/></g>
+    <g><animateTransform attributeName="transform" type="translate" from="112 0" to="-40 0" dur="4s" repeatCount="indefinite"/><ellipse cx="10" cy="38" rx="8" ry="3" fill="#f3d9a0"/></g>
+    <rect y="48" width="112" height="52" fill="#3a4448"/>${[61,74,87].map(y=>`<line x1="0" y1="${y}" x2="112" y2="${y}" stroke="#e0a526" stroke-width="1" stroke-dasharray="6 6"/>`).join('')}
+    <g><animateTransform attributeName="transform" type="translate" from="-30 0" to="120 0" dur="2.6s" repeatCount="indefinite"/><rect y="51" width="20" height="8" fill="#c8382c"/><rect x="13" y="52" width="5" height="6" fill="#7cc4bc"/></g>
+    <g><animateTransform attributeName="transform" type="translate" from="120 0" to="-30 0" dur="3.4s" repeatCount="indefinite"/><rect y="64" width="24" height="8" fill="#e0a526"/><rect x="2" y="65" width="5" height="6" fill="#7cc4bc"/></g>
+    <g><animateTransform attributeName="transform" type="translate" from="-30 0" to="120 0" dur="2s" repeatCount="indefinite"/><rect y="77" width="18" height="8" fill="#f3e9d2"/></g>
+    <g><animateTransform attributeName="transform" type="translate" from="120 0" to="-30 0" dur="3s" repeatCount="indefinite"/><rect y="90" width="28" height="8" fill="#2f8f8a"/></g>
+    <rect y="100" width="112" height="20" fill="#5a9a46"/>
+    <g><animateTransform attributeName="transform" type="translate" values="56 110;56 110;56 97;56 97;56 84;56 84;56 110" keyTimes="0;.2;.28;.48;.56;.8;1" dur="3s" repeatCount="indefinite"/>
+      <circle r="5" fill="#8a5a2b"/><circle cx="3" cy="-5" r="2.6" fill="#a8743f"/><circle cx="5" cy="-3.5" r="1.1" fill="#c8382c"/></g>`,
+  humbugs:()=>`<rect width="112" height="120" fill="#1b3350"/>${[[10,12],[30,30],[70,8],[95,26],[50,20],[84,44],[20,52]].map(([x,y])=>`<rect x="${x}" y="${y}" width="1.5" height="1.5" fill="#f3e9d2"/>`).join('')}
+    <circle cx="92" cy="16" r="8" fill="#f3e9d2" opacity=".85"/>
+    <path d="M0,104 Q28,92 56,102 T112,98 L112,120 L0,120Z" fill="#e9e2cf"/>
+    <g fill="#10171a"><rect x="14" y="90" width="14" height="12"/><polygon points="12,91 21,83 30,91"/><rect x="78" y="88" width="16" height="14"/><polygon points="76,89 86,80 96,89"/></g>
+    <rect x="18" y="94" width="3" height="3" fill="#e0a526"/><rect x="83" y="92" width="3" height="3" fill="#e0a526"/>
+    <g><animateMotion dur="4s" repeatCount="indefinite" path="M-10,40 C30,20 60,60 120,36"/><ellipse rx="7" ry="2.6" fill="#2f8f8a"/><circle cy="-2.4" r="3.4" fill="#7cc04a"/></g>
+    <g><animateMotion dur="5s" repeatCount="indefinite" path="M120,60 C80,80 40,44 -10,64"/><ellipse rx="7" ry="2.6" fill="#2f8f8a"/><circle cy="-2.4" r="3.4" fill="#7cc04a"/></g>
+    <g><animateTransform attributeName="transform" type="translate" values="10 70;30 66;20 72;10 70" dur="3s" repeatCount="indefinite"/>
+      <path d="M-6,0 L10,0 Q12,0 12,-3 L12,-6" stroke="#2f8f8a" stroke-width="2.4" fill="none"/><rect x="-6" y="-6" width="12" height="5" fill="#2f8f8a"/><circle cx="2" cy="-8" r="2.4" fill="#c8382c"/>
+      <line x1="12" y1="-4" x2="20" y2="-4" stroke="#8a5a2b" stroke-width="1"/><ellipse cx="24" cy="-4" rx="4" ry="2.2" fill="#a8743f"/><circle cx="28.5" cy="-5" r="1.6" fill="#ff4a3a"/>
+      <line x1="31" y1="-5" x2="60" y2="-5" stroke="#c8382c" stroke-width="1.2"><animate attributeName="opacity" values="0;0;1;0" dur=".8s" repeatCount="indefinite"/></line></g>`,
+  soon:()=>`<rect width="112" height="120" fill="#22262c"/>${Array.from({length:30},(_,i)=>`<rect x="${(i*37)%108}" y="${(i*53)%116}" width="${2+i%3}" height="1" fill="#6c7378" opacity=".6"/>`).join('')}
+    <rect width="112" height="14" fill="#5b6268" opacity=".35"><animateTransform attributeName="transform" type="translate" from="0 -14" to="0 120" dur="2.4s" repeatCount="indefinite"/></rect>
+    <text class="blink" x="56" y="58" text-anchor="middle" font-family="Bungee,Arial Black,sans-serif" font-size="11" fill="#a7b0b4">COMING</text>
+    <text class="blink" x="56" y="73" text-anchor="middle" font-family="Bungee,Arial Black,sans-serif" font-size="11" fill="#a7b0b4">SOON</text>`};
+
+// ---------- the carousel ----------
+const stage=$('stage'),N=GAMES.length;
+const cabs=GAMES.map((g,i)=>{const ph=!g.href,d=document.createElement('div');d.className='cab'+(ph?' ph':'');
+  d.innerHTML=`<img src="${ph?'img/cab-soon.webp':g.img}" alt="">${ph?'<div class="plate">COMING SOON</div>':'<div class="glow"></div>'}
+    <div class="scr"><svg viewBox="0 0 112 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCREENS[ph?'soon':g.screen]()}</svg><div class="crt"></div></div>`;
+  d.setAttribute('role','option');d.setAttribute('aria-label',ph?SOON.title:g.title);
+  d.addEventListener('click',()=>{wake();if(i===sel)go();else pick(i,true)});stage.appendChild(d);return d});
+GAMES.forEach(()=>$('dots').appendChild(document.createElement('i')));
+let sel=(()=>{try{const i=GAMES.findIndex(g=>g.id===localStorage.getItem('ff_cab'));if(i>=0)return i}catch(e){}
+  const d=new Date(),m=d.getMonth(),day=d.getDate();return (m===10&&day<=28)||(m>7&&m<10)?0:1})();
+function wrapD(i){let d=i-sel;if(d>N/2)d-=N;if(d<-N/2)d+=N;return d}
+function layout(){const h=stage.clientHeight,w=innerWidth,cw=h*765/1360,sp=Math.min(w*.34,cw*.86);
+  cabs.forEach((c,i)=>{const d=wrapD(i),a=Math.abs(d),sc=a===0?1:a===1?.68:.48,tx=Math.sign(d)*(a===0?0:a===1?sp:sp*1.6);
+    c.style.transform=`translateX(${tx}px) rotateY(${-d*24}deg) scale(${sc})`;c.style.zIndex=10-a;
+    c.style.filter=a===0?'none':'saturate(.75)';c.style.opacity=a===0?1:a===1?.62:a===2?.32:0;c.setAttribute('aria-selected',a===0)});
+  const g=GAMES[sel],ph=!g.href;$('tag').textContent=ph?SOON.tag:g.tag;$('title').textContent=ph?SOON.title:g.title;$('blurb').textContent=ph?SOON.blurb:g.blurb;
+  $('tag').style.background=ph?'#3c4452':'#2f8f8a';const b=$('play');b.disabled=ph;b.textContent=ph?'NOT YET':'PLAY ▶';
+  [...$('dots').children].forEach((d,i)=>d.className=i===sel?'on':'')}
+function flick(){const c=cabs[sel];c.classList.remove('on');void c.offsetWidth;c.classList.add('on')}
+function pick(i,sound){sel=(i+N)%N;layout();flick();
+  if(sound){beep(GAMES[sel].href?660:330,.07,'square',.035);setTimeout(()=>beep(GAMES[sel].href?990:250,.09,'square',.03),70)}
+  try{localStorage.setItem('ff_cab',GAMES[sel].id)}catch(e){}}
+function go(){const g=GAMES[sel];if(!g.href){beep(140,.18,'sawtooth',.04,-60);return}
+  beep(523,.08,'square',.04);setTimeout(()=>beep(784,.08,'square',.04),80);setTimeout(()=>beep(1047,.16,'square',.04),160);flick();
+  setTimeout(()=>{if(/github\.io$/.test(location.hostname)){location.href=g.href;return}
+    const t=$('toast');t.innerHTML=`Starting ${g.title}<small>On the live site this opens ${g.href.replace('../','')}</small>`;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1800)},420)}
+$('prev').onclick=()=>{wake();pick(sel-1,true)};$('next').onclick=()=>{wake();pick(sel+1,true)};$('play').onclick=()=>{wake();go()};
+addEventListener('keydown',e=>{wake();if(['ArrowLeft','KeyA'].includes(e.code)){e.preventDefault();pick(sel-1,true)}else if(['ArrowRight','KeyD'].includes(e.code)){e.preventDefault();pick(sel+1,true)}
+  else if(e.code==='Enter'||e.code==='Space'){const a=document.activeElement;if(a&&(a.tagName==='BUTTON'||a.tagName==='A')&&a.id!=='play')return;e.preventDefault();go()}
+  else if(e.code==='Escape')location.href='../index.html'});
+{let x0=null,y0=0;stage.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  stage.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){wake();pick(sel+(dx<0?1:-1),true)}},{passive:true})}
+const ro=new ResizeObserver(layout);ro.observe(stage);
+
+let ac=null;
+function wake(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function beep(f,d,type,v,slide){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,t);
+  if(slide)o.frequency.linearRampToValueAtTime(Math.max(40,f+slide),t+d);g.gain.setValueAtTime(v||.04,t);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+document.fonts&&document.fonts.ready.then(layout);pick(sel,false);
+}
+</script>
+</body>
+</html>
