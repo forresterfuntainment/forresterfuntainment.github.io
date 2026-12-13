@@ -47,13 +47,21 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 #bar b{font-size:18px}
 #bar .sp{flex:1}
 #bar button{min-height:40px;padding:4px 12px}
-#pad{display:none;grid-template-columns:repeat(3,72px);grid-template-rows:repeat(2,64px);gap:8px;justify-content:center;margin:22px auto 0;user-select:none;-webkit-user-select:none;touch-action:none}
-#pad button{font-size:24px}
-#pad .u{grid-column:2}#pad .l{grid-column:1;grid-row:2}#pad .d{grid-column:2;grid-row:2}#pad .r{grid-column:3;grid-row:2}
-@media (pointer:coarse){#pad{display:grid}}
 .help{text-align:center;font-size:14px;margin:18px 0 0;font-weight:700;color:var(--pine)}
 #printSheet{display:none}
 @media (max-width:640px){#stage{aspect-ratio:4/5}.card{padding:16px 14px}}
+#joy{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border:3px solid rgba(255,244,201,.75);border-radius:50%;background:rgba(37,32,25,.25);pointer-events:none;display:none}
+#joy i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(255,244,201,.85);border:3px solid var(--line)}
+#joy.on{display:block}
+.touchOnly{display:none}
+@media (pointer:coarse){
+  main{padding:8px 8px 16px}
+  #stage{aspect-ratio:auto;height:max(320px,calc(100svh - var(--barH,96px) - 20px))}
+  #bar{gap:10px;padding:6px 10px}
+  #bar canvas{width:40px;height:40px}
+  #bar b{font-size:15px}
+  .touchOnly{display:block}
+}
 @media print{body{background:#fff}main{display:none}#printSheet{display:block}#printSheet img{width:100%}}
 @media (prefers-reduced-motion:reduce){#cap{transition:none}}
 </style>
@@ -64,6 +72,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <canvas id="gl" aria-label="First-person view of the snowy tree lot maze"></canvas>
     <canvas id="map" width="380" height="380" aria-label="Map of the paths you have explored" hidden></canvas>
     <div id="cap" role="status" aria-live="polite"></div>
+    <div id="joy" aria-hidden="true"><i></i></div>
 
     <div id="title" class="ov"><div class="card">
       <p class="kick">Forrester Funtainment presents</p>
@@ -76,6 +85,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       <div class="seed"><label for="seedI">Maze No.</label><input id="seedI" inputmode="numeric" maxlength="4" autocomplete="off"><button id="dice" type="button">New maze</button></div>
       <div class="row"><button id="go" class="go" type="button">Start the heist!</button><button id="printA" type="button">Print this maze</button></div>
       <p class="note">Follow the saucer. It's hovering right over the tree!</p>
+      <p class="note touchOnly">To walk: hold your finger on the maze and drag. Drag up to go, down to back up, left or right to turn.</p>
     </div></div>
 
     <div id="win" class="ov" hidden><div class="card">
@@ -97,13 +107,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <button id="sndB" type="button" aria-pressed="true">Sound on</button>
   </div>
 
-  <div id="pad" aria-label="Walking buttons">
-    <button class="u" data-k="f" type="button" aria-label="Walk forward">▲</button>
-    <button class="l" data-k="l" type="button" aria-label="Turn left">◀</button>
-    <button class="d" data-k="b" type="button" aria-label="Walk back">▼</button>
-    <button class="r" data-k="r" type="button" aria-label="Turn right">▶</button>
-  </div>
-  <p class="help">Arrow keys or W A S D to walk and turn · M for the map · On a phone, use the buttons</p>
+  <p class="help">Arrow keys or W A S D to walk and turn · M for the map · On a phone, hold your finger on the maze and drag</p>
 </main>
 <div id="printSheet"><img id="printImg" alt="Printable maze"></div>
 
@@ -293,7 +297,7 @@ const mul=(a,b)=>{const r=new Array(16).fill(0);for(let c=0;c<4;c++)for(let i=0;
 
 /* ---------- game state ---------- */
 let winDir=[1,0],M,state='title',px=0,pz=0,yaw=0,walk=0,t0=0,tEnd=0,found=0,visited=new Set(),saucerLift=0,winAt=0,showMap=false,capTimer=0;
-const keys={f:0,b:0,l:0,r:0};
+const keys={f:0,b:0,l:0,r:0},drag={on:false,id:null,x0:0,y0:0,f:0,t:0};
 
 function renderHeroes(){
   $('#heroes').innerHTML=Object.entries(HEROES).map(([k,n])=>k==='alien'&&!store.alien
@@ -337,8 +341,8 @@ function beep(f,d,type='square',v=.05,when=0){if(!snd)return;try{AC=AC||new (win
 const wallAt=(x,z)=>{const gx=Math.floor(x),gz=Math.floor(z);return !M||gx<0||gz<0||gx>=M.g||gz>=M.g||M.G[gz][gx]===1};
 function step(dt,now){
   if(state!=='play')return;
-  const turn=(keys.r-keys.l)*2.5*dt;yaw+=turn;
-  const mv=(keys.f-keys.b)*2.3*dt,r=.22;
+  const turn=(keys.r-keys.l+drag.t)*2.5*dt;yaw+=turn;
+  const mv=(Math.max(-1,Math.min(1,keys.f-keys.b+drag.f)))*2.3*dt,r=.22;
   if(mv){const nx=px+Math.cos(yaw)*mv,nz=pz+Math.sin(yaw)*mv;
     const ok=(x,z)=>!wallAt(x-r,z-r)&&!wallAt(x+r,z-r)&&!wallAt(x-r,z+r)&&!wallAt(x+r,z+r);
     if(ok(nx,pz))px=nx;if(ok(px,nz))pz=nz;walk+=Math.abs(mv)*7}
@@ -447,9 +451,24 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=KM[e
   if(e.code==='Enter'&&state==='title'&&!e.target.closest('button'))start()});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)keys[k]=0});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
-document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.k;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=1;try{b.setPointerCapture(e.pointerId)}catch(_){}});
-  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=0))});
+/* hold-and-drag steering on the maze view (phones) */
+{const gv=$('#gl'),joy=$('#joy'),knob=joy.firstElementChild,R=70,DZ=8;
+const ax=v=>{const a=Math.abs(v);if(a<DZ)return 0;return Math.sign(v)*Math.min(1,(a-DZ)/(R-DZ))};
+const endDrag=()=>{drag.on=false;drag.id=null;drag.f=0;drag.t=0;joy.classList.remove('on')};
+gv.addEventListener('pointerdown',e=>{if(state!=='play'||drag.on)return;e.preventDefault();
+  const r=$('#stage').getBoundingClientRect();drag.on=true;drag.id=e.pointerId;drag.x0=e.clientX;drag.y0=e.clientY;
+  joy.style.left=(e.clientX-r.left)+'px';joy.style.top=(e.clientY-r.top)+'px';knob.style.transform='';joy.classList.add('on');
+  try{gv.setPointerCapture(e.pointerId)}catch(_){}});
+gv.addEventListener('pointermove',e=>{if(!drag.on||e.pointerId!==drag.id)return;e.preventDefault();
+  let dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d}
+  knob.style.transform=`translate(${dx}px,${dy}px)`;drag.t=ax(dx)*.85;drag.f=-ax(dy)});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>gv.addEventListener(ev,e=>{if(e.pointerId===drag.id)endDrag()}));
+addEventListener('blur',endDrag);
+/* size the maze view to fill the phone screen above the score bar */
+const fit=()=>document.documentElement.style.setProperty('--barH',$('#bar').offsetHeight+'px');
+addEventListener('resize',fit);fit();
+$('#go').addEventListener('click',()=>{if(matchMedia('(pointer:coarse)').matches)setTimeout(()=>$('#stage').scrollIntoView({block:'start',behavior:'smooth'}),50)});
+}
 
 loadImgs().then(I=>{buildArt(I);makeTextures();
 renderHeroes();
