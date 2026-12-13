@@ -15,12 +15,18 @@ body{display:flex;flex-direction:column;align-items:center;justify-content:cente
 canvas{display:block;border-radius:6px;box-shadow:0 0 40px rgba(47,143,138,.25)}
 #pad{display:none;box-sizing:border-box;justify-content:space-between;align-items:center;padding:12px 16px;gap:12px}
 .coarse #pad{display:flex}
-.coarse.land #pad{position:absolute;left:0;right:0;bottom:0;padding:8px 12px;opacity:.55}
-#dpad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px);gap:4px}
-#dpad button:nth-child(1){grid-column:2;grid-row:1}
-#dpad button:nth-child(2){grid-column:1;grid-row:2}
-#dpad button:nth-child(3){grid-column:3;grid-row:2}
-#dpad button:nth-child(4){grid-column:2;grid-row:3}
+.coarse.land #pad{position:fixed;inset:0;padding:0;pointer-events:none}
+.coarse.land #stick{position:fixed;left:0;top:0;bottom:0;min-height:0;border-radius:0;border-width:0 2px 0 0;pointer-events:auto}
+.coarse.land #acts{position:fixed;right:0;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;pointer-events:auto}
+.coarse.land #mini{flex-direction:column}
+#stick{position:relative;flex:1;align-self:stretch;min-height:190px;border:2px dashed rgba(47,143,138,.45);border-radius:16px;touch-action:none;overflow:hidden}
+#stick .hint{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:rgba(244,231,201,.4);font-size:8px;line-height:1.8;pointer-events:none}
+#stick.live .hint{display:none}
+#sBase,#sKnob{position:absolute;border-radius:50%;pointer-events:none;display:none;transform:translate(-50%,-50%)}
+#sBase{width:110px;height:110px;border:2px solid rgba(244,231,201,.35);background:rgba(31,95,99,.25)}
+#sKnob{width:52px;height:52px;background:#2f8f8a;box-shadow:0 0 12px rgba(47,143,138,.6)}
+#stick.live #sBase,#stick.live #sKnob{display:block}
+.coarse #bFire{display:none}
 #acts{display:grid;grid-template-columns:auto auto;gap:10px 12px;align-items:center;justify-items:center}
 button{font-family:inherit;border:0;color:#f4e7c9;background:#1f5f63;border-radius:12px;font-size:16px;touch-action:none}
 #acts>button{width:78px;height:78px;border-radius:50%;font-size:10px;line-height:1.5}
@@ -35,13 +41,11 @@ button:active,button.on{filter:brightness(1.3)}
 <div id="wrap">
   <canvas id="c" width="960" height="540"></canvas>
   <div id="pad">
-    <div id="dpad">
-      <button data-k="up">▲</button><button data-k="left">◀</button><button data-k="right">▶</button><button data-k="down">▼</button>
-    </div>
+    <div id="stick"><div class="hint">TOUCH &amp; DRAG<br>TO FLY</div><div id="sBase"></div><div id="sKnob"></div></div>
     <div id="acts">
       <div id="mini"><button id="bBomb" data-k="bomb">JINGLE<br>BOMB</button><button id="bHyper" data-k="hyper">HYPER<br>SPACE</button><button id="bMusic">MUSIC</button></div>
       <button id="bGift" data-k="drop">DROP<br>GIFT</button>
-      <button id="bFire" data-k="fire">NOSE<br>LASER</button>
+      <button id="bFire" data-k="fire">LASER</button>
     </div>
   </div>
 </div>
@@ -60,9 +64,12 @@ function resize(){
   const vw=innerWidth,vh=innerHeight,land=vw>vh;
   document.body.classList.toggle('land',land);
   let availH=vh-((isCoarse&&!land)?230:12);
-  let w=Math.min(vw-12,availH*16/9); if(w<200)w=200;
+  const side=(isCoarse&&land)?120:6;               // landscape touch: keep side bars for stick + buttons
+  let w=Math.min(vw-side*2,availH*16/9); if(w<200)w=200;
   cv.style.width=w+'px';cv.style.height=(w*9/16)+'px';
   document.getElementById('pad').style.width=(isCoarse&&!land)?Math.min(vw,520)+'px':'';
+  const gut=Math.max(0,(vw-w)/2)+'px',st=document.getElementById('stick'),ac=document.getElementById('acts');
+  st.style.width=(isCoarse&&land)?gut:'';ac.style.width=(isCoarse&&land)?gut:'';
   cv.width=W*dpr;cv.height=H*dpr;
 }
 addEventListener('resize',resize);resize();
@@ -178,7 +185,23 @@ document.querySelectorAll('#pad button').forEach(b=>{const name=b.dataset.k;
 });
 cv.addEventListener('pointerdown',e=>{au();if(canvasHit(e))return;startPress=true});
 {const mb=document.getElementById('bMusic');if(mb)mb.addEventListener('pointerdown',e=>{e.preventDefault();au();setMusic(!musicOn)})}
-addEventListener('blur',()=>{for(const n in k)k[n]=0});
+// floating thumbstick (touch): analog -1..1, the further you drag the faster you fly
+const stick={x:0,y:0,on:false,id:null,ox:0,oy:0,iniT:0,iniDir:''};
+{const z=document.getElementById('stick'),base=document.getElementById('sBase'),knob=document.getElementById('sKnob'),RAD=50;
+  const place=(el,x,y)=>{el.style.left=x+'px';el.style.top=y+'px'};
+  const iniDirOf=(x,y)=>Math.max(Math.abs(x),Math.abs(y))<0.6?'':(Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):(y<0?'up':'down'));
+  const iniGo=d=>({up:()=>iniInput(0,1),down:()=>iniInput(0,-1),left:()=>iniInput(-1,0),right:()=>iniInput(1,0)}[d]||(()=>{}))();
+  const move=e=>{const r=z.getBoundingClientRect();let dx=e.clientX-r.left-stick.ox,dy=e.clientY-r.top-stick.oy;const m=Math.hypot(dx,dy);
+    if(m>RAD){dx*=RAD/m;dy*=RAD/m}stick.x=dx/RAD;stick.y=dy/RAD;place(knob,stick.ox+dx,stick.oy+dy);
+    if(state==='initials'){const d=iniDirOf(stick.x,stick.y),now=performance.now();if(d&&(d!==stick.iniDir||now-stick.iniT>260)){iniGo(d);stick.iniT=now}stick.iniDir=d}};
+  z.addEventListener('pointerdown',e=>{e.preventDefault();au();if(stick.on)return;const r=z.getBoundingClientRect();
+    stick.on=true;stick.id=e.pointerId;stick.ox=e.clientX-r.left;stick.oy=e.clientY-r.top;stick.x=stick.y=0;stick.iniDir='';
+    place(base,stick.ox,stick.oy);place(knob,stick.ox,stick.oy);z.classList.add('live');try{z.setPointerCapture(e.pointerId)}catch(_){}
+    if(state!=='initials')startPress=true});
+  z.addEventListener('pointermove',e=>{if(stick.on&&e.pointerId===stick.id){e.preventDefault();move(e)}});
+  const end=e=>{if(e.pointerId!==stick.id)return;stick.on=false;stick.id=null;stick.x=stick.y=0;stick.iniDir='';z.classList.remove('live')};
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>z.addEventListener(ev,end));}
+addEventListener('blur',()=>{for(const n in k)k[n]=0;stick.on=false;stick.x=stick.y=0});
 
 // ---------- world ----------
 let testMode=location.hash==='#test',state='front',paused=false,frame=0,score=0,hi=0,lives=3,bombs=3,wave=1,cardT=0,cardText=[],overT=0,nextLife=10000,waveT=0,flash=0;
@@ -215,12 +238,14 @@ function updShip(){
   const s=ship;if(testMode){s.inv=2;bombs=Math.max(bombs,3)}
   if(!s.alive){if(--s.respawn<=0){if(lives>0){Object.assign(s,{alive:true,inv:180,vx:0,vy:0,y:200})}else{endRun('over')}}return}
   if(k.left){s.face=-1;s.vx-=0.45}if(k.right){s.face=1;s.vx+=0.45}
+  const DZ=0.15;let ax=Math.abs(stick.x)>DZ?stick.x:0,ay=Math.abs(stick.y)>DZ?stick.y:0;   // touch stick, proportional
+  if(ax){s.face=ax<0?-1:1;s.vx+=0.45*ax}
   s.vx*=0.972;s.vx=Math.max(-10,Math.min(10,s.vx));
-  if(k.up)s.vy=-5.2;else if(k.down)s.vy=5.2;else s.vy*=0.6;
+  if(k.up)s.vy=-5.2;else if(k.down)s.vy=5.2;else if(ay)s.vy=5.2*ay;else s.vy*=0.6;
   s.y+=s.vy;const gy=groundY(s.x)-34;if(s.y<TOP+26)s.y=TOP+26;if(s.y>gy)s.y=gy;
   s.x=mod(s.x+s.vx,WW);if(s.inv>0)s.inv--;
   if(s.fireCd>0)s.fireCd--;if(s.dropCd>0)s.dropCd--;
-  if(k.fire&&s.fireCd<=0){s.fireCd=9;beams.push({x0:mod(s.x+s.face*58,WW),y:s.y-12,dir:s.face,len:0,life:22,stop:false});sfx.zap()}
+  if((k.fire||isCoarse)&&s.fireCd<=0){s.fireCd=9;beams.push({x0:mod(s.x+s.face*62,WW),y:s.y-18,dir:s.face,len:0,life:22,stop:false});sfx.zap()}
   if(k.bomb&&!pb&&bombs>0){bombs--;jingleBomb()}pb=k.bomb;
   if(k.hyper&&!ph){hyperspace();ph=k.hyper;return}ph=k.hyper;
   if(k.drop&&s.dropCd<=0){s.dropCd=22;gifts.push({x:mod(s.x-s.face*30,WW),y:s.y-6,vx:s.vx*0.55,vy:0.5,rescued:false,col:[C.teal,C.mustard,C.red][Math.floor(Math.random()*3)]});sfx.drop()}
@@ -423,9 +448,9 @@ function drawSleighAt(x,y,face){
   ctx.fillStyle='rgba(255,255,255,0.12)';ctx.fillRect(-50,-12,8,14);
   ctx.strokeStyle=C.mustard;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-50,10);ctx.lineTo(4,10);ctx.arc(4,4,6,Math.PI/2,-Math.PI/2,true);ctx.stroke();
   ctx.beginPath();ctx.moveTo(-40,4);ctx.lineTo(-40,10);ctx.moveTo(-12,4);ctx.lineTo(-12,10);ctx.stroke();
-  // reins from santa's hand to rudolph
+  // reins from santa's hand to the deer
   ctx.strokeStyle=C.mustard;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-2,-13);ctx.quadraticCurveTo(12,-6+Math.sin(t*0.3)*2,26,-8);ctx.stroke();
-  // rudolph
+  // the deer
   const gait=Math.sin(t*0.35)*6;ctx.strokeStyle=C.brown;ctx.lineWidth=3;ctx.lineCap='round';
   ctx.beginPath();ctx.moveTo(26,-2);ctx.lineTo(22-gait,10);ctx.moveTo(30,-2);ctx.lineTo(32+gait,10);ctx.moveTo(40,-2);ctx.lineTo(38+gait,10);ctx.moveTo(44,-2);ctx.lineTo(48-gait,10);ctx.stroke();
   ctx.fillStyle=C.brown;ctx.beginPath();ctx.ellipse(35,-6,14,7.5,0,0,TAU);ctx.fill();
@@ -434,10 +459,8 @@ function drawSleighAt(x,y,face){
   ctx.beginPath();ctx.ellipse(54,-19,6.5,4.5,-0.2,0,TAU);ctx.fill();
   ctx.strokeStyle=C.brownL;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(51,-23);ctx.lineTo(47,-33);ctx.lineTo(43,-36);ctx.moveTo(48,-30);ctx.lineTo(51,-35);ctx.moveTo(54,-23);ctx.lineTo(55,-32);ctx.lineTo(59,-35);ctx.stroke();
   ctx.fillStyle=C.ink;ctx.beginPath();ctx.arc(55,-21,1.3,0,TAU);ctx.fill();
-  // the nose
-  const pulse=0.75+0.25*Math.sin(t*0.2);const ng=ctx.createRadialGradient(60,-18,1,60,-18,16*pulse);
-  ng.addColorStop(0,'rgba(255,90,70,0.85)');ng.addColorStop(1,'rgba(255,90,70,0)');ctx.fillStyle=ng;ctx.beginPath();ctx.arc(60,-18,16,0,TAU);ctx.fill();
-  ctx.fillStyle='#ff4a3a';ctx.beginPath();ctx.arc(60,-18,3.6,0,TAU);ctx.fill();ctx.fillStyle='#ffd0c8';ctx.beginPath();ctx.arc(59,-19.2,1.1,0,TAU);ctx.fill();
+  // the nose (plain deer nose)
+  ctx.fillStyle='#3a2418';ctx.beginPath();ctx.arc(59.5,-18.5,2.6,0,TAU);ctx.fill();
   ctx.restore();
 }
 function drawBug(b){const x=sx(b.x);if(x<-40||x>W+40)return;drawBugAt(x,b.y,b)}
@@ -778,7 +801,7 @@ function drawFront(blink){panel();
   else{text('FROM',HW/2,144,10,P.tealLt,'center');text(cardFrom,HW/2,180,fit(cardFrom,500,40,LOB),P.orange,'center',LOB,2)}
   if(blink)text((isCoarse?'TAP':'TAP OR PRESS A KEY')+' TO OPEN YOUR CARD',HW/2,290,13,P.cream,'center');hbug()}
 function drawTitleH(blink){panel(.74);const page=Math.floor(frame/480)%2;
-  text('Rudolph vs. the',HW/2,52,28,P.cream,'center',LOB,2);text('HUMBUGS',HW/2,98,58,P.red,'center',BUN,3);
+  text('HUMBUGS',HW/2,90,66,P.red,'center',BUN,3);
   if(!page){text('DROP THE PRESENTS  •  ZAP THE HUMBUGS  •  SAVE CHRISTMAS',HW/2,140,9,P.tealLt,'center');
     text('A REMAKE OF DARCI’S 1998 CHRISTMAS CARD GAME',HW/2,158,8,P.must,'center');
     text('BROUGHT TO YOU BY',HW/2,186,9,P.tealLt,'center');text('Forrester Funtainment',HW/2,208,27,P.orange,'center',LOB,2)}
@@ -786,7 +809,7 @@ function drawTitleH(blink){panel(.74);const page=Math.floor(frame/480)%2;
     const ro=[['bug','HUMBUG','150'],['mutant','SCROOGE BUG','150'],['bomber','FRUITCAKE BOMBER','250'],['pod','BAH-NAMENT','1000'],['gnat','GNATCRACKER','150'],['krampus','KRAMPUS SAUCER','200']];
     ro.forEach((r,i)=>{const cx=HW/2-200+(i%3)*200,cy=168+Math.floor(i/3)*40;hb(r[0],cx-58,cy,1,false,1);text(r[1],cx-34,cy-4,8,P.cream);text(r[2]+' PTS',cx-34,cy+8,7,P.must)})}
   SHOW[0]=board?118:(HW-SHOW[2])/2;btn(SHOW,'WATCH THE CUT SCENES'+(isCoarse?'':' (V)'));if(board)btn(NICE,'THE NICE LIST'+(isCoarse?'':' (L)'));
-  text(isCoarse?'D-PAD FLY  •  NOSE LASER  •  DROP GIFT  •  JINGLE BOMB  •  HYPERSPACE':'ARROWS/WASD FLY  •  SPACE NOSE LASER  •  X DROP GIFT  •  C JINGLE BOMB  •  H HYPERSPACE',HW/2,276,7,P.tealLt,'center');
+  text(isCoarse?'STICK TO FLY  •  AUTO LASER  •  DROP GIFT  •  JINGLE BOMB  •  HYPERSPACE':'ARROWS/WASD FLY  •  SPACE LASER  •  X DROP GIFT  •  C JINGLE BOMB  •  H HYPERSPACE',HW/2,276,7,P.tealLt,'center');
   if(blink)text((isCoarse?'TAP':'PRESS SPACE OR TAP')+' TO PLAY',HW/2,302,15,P.cream,'center');
   const hiS=Math.max(hi,board&&board[0]?board[0].score:0);
   text((hiS?'HI '+pad6(hiS)+'   ':'')+(isCoarse?'':'M MUSIC '+(musicOn?'ON':'OFF')+'   T TEST MODE'+(testMode?' ON':'')),HW/2,330,7,testMode?P.red:'#5f7d7a','center');hbug()}
@@ -811,7 +834,7 @@ function drawInitials(blink){panel(.9);text('YOU MADE THE NICE LIST!',HW/2,52,24
     tri(x,149,true,on?P.must:'#5f7d7a');tri(x,233,false,on?P.must:'#5f7d7a')}
   const okOn=ini.k===3;hx.fillStyle=okOn?P.must:P.char;hx.fillRect(OKB[0],OKB[1],OKB[2],OKB[3]);hx.strokeStyle=P.must;hx.lineWidth=1.5;hx.strokeRect(OKB[0]+.5,OKB[1]+.5,OKB[2]-1,OKB[3]-1);
   text(ini.sending?'...':'OK',HW/2,OKB[1]+13.5,14,okOn?P.char:P.cream,'center',BUN,okOn?.01:1);
-  text(isCoarse?'D-PAD PICKS YOUR LETTERS, NOSE LASER WHEN DONE':'TYPE YOUR INITIALS OR USE THE ARROWS  •  ENTER WHEN DONE',HW/2,310,9,P.tealLt,'center')}
+  text(isCoarse?'STICK PICKS YOUR LETTERS, DROP GIFT WHEN DONE':'TYPE YOUR INITIALS OR USE THE ARROWS  •  ENTER WHEN DONE',HW/2,310,9,P.tealLt,'center')}
 function drawBoardH(blink){panel(.9);text('THE NICE LIST',HW/2,50,26,P.must,'center',BUN,2);text('TOP TEN HUMBUG HUNTERS',HW/2,76,9,P.tealLt,'center');
   if(!board||!board.length)text('NO NAMES YET - BE THE FIRST!',HW/2,180,14,P.cream,'center');
   else board.forEach((e,i)=>{const y=100+i*19,me=i===myRank,col=me?(blink?P.must:P.orange):i===0?P.must:P.cream;
