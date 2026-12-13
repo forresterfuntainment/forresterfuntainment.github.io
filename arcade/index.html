@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Lucky Cevin's Arcade, the game room of Forrester Funtainment: a looping carousel of miniature model arcade cabinets, each playing its game's attract mode on its little screen. Swipe or use the arrows to browse holiday games and press Play to start one. A retro arcade select screen with scale-model cabinets on a dark stage.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Lobster&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Lobster&family=Nunito:wght@800&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#111420;color:#f3e9d2;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body{background:radial-gradient(ellipse at 50% 40%,#1b2238 0%,#141a2b 45%,#0c0f19 85%);font-family:Bungee,"Arial Black",Impact,sans-serif}
@@ -19,8 +19,9 @@ header{position:absolute;top:2.2vh;left:0;right:0;text-align:center;pointer-even
 header .n1{font-size:clamp(34px,6.4vh,64px);line-height:1;color:#f3e9d2;text-shadow:3px 3px 0 #0a0c14}
 header .n2{font-size:clamp(15px,2.8vh,28px);letter-spacing:.08em;color:#e0a526;text-shadow:2px 2px 0 #0a0c14;margin-top:.1em}
 header .n3{font-size:clamp(8px,1.25vh,12px);letter-spacing:.3em;color:#7cc4bc;margin-top:.5em}
-#back{position:absolute;top:2.2vh;left:2vw;z-index:60;font-family:Lobster,cursive;font-size:clamp(15px,2.2vh,20px);color:#f3e9d2;text-decoration:none;background:rgba(10,12,20,.6);border:1.5px solid rgba(243,233,210,.3);border-radius:999px;padding:.3em .9em}
-#back:focus-visible{outline:2px dashed #f3e9d2;outline-offset:3px}
+#back{box-sizing:border-box;position:absolute;top:max(14px,2vh);left:max(16px,2vw);z-index:60;display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:999px;background:rgba(8,12,28,.82);border:1.5px solid rgba(246,236,214,.4);color:#f6ecd6;font:800 14px Nunito,system-ui,sans-serif;text-decoration:none}
+#back:hover{border-color:#e9b23c;color:#fff}
+#back:focus-visible{border-color:#e9b23c;color:#fff;outline:none}
 #floor{position:absolute;left:-50%;right:-50%;bottom:-6vh;height:46vh;transform-origin:50% 0;transform:perspective(600px) rotateX(64deg);
   background:repeating-conic-gradient(#1a2236 0 25%,#121827 0 50%) 50% 0/90px 90px;opacity:.9;
   -webkit-mask-image:linear-gradient(transparent,#000 30%);mask-image:linear-gradient(transparent,#000 30%)}
@@ -69,7 +70,7 @@ header .n3{font-size:clamp(8px,1.25vh,12px);letter-spacing:.3em;color:#7cc4bc;ma
 #toast.on{opacity:1}
 #toast small{display:block;font-weight:500;color:#555;margin-top:4px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media (max-aspect-ratio:3/4){header{top:7vh}#stage{top:20vh;height:47vh}.cab{margin-left:calc(-0.5 * 47vh * 765 / 1360)}#info{top:calc(20vh + 47vh + 2vh)}#hint{display:none}.arrow{top:calc(20vh + 17vh)}}
+@media (max-aspect-ratio:3/4){header{top:max(68px,7vh)}#stage{top:20vh;height:47vh}.cab{margin-left:calc(-0.5 * 47vh * 765 / 1360)}#info{top:calc(20vh + 47vh + 2vh)}#hint{display:none}.arrow{top:calc(20vh + 17vh)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
